@@ -78,6 +78,34 @@ h1 span{color:var(--cyan);text-shadow:0 0 6px var(--cyan),0 0 18px var(--cyan),0
   background:linear-gradient(135deg,var(--c),#16123a 85%);cursor:pointer;
   text-shadow:0 6px 18px rgba(0,0,0,.4);
 }
+.thumb{position:relative}
+.mini-qr{
+  position:absolute;right:10px;bottom:10px;background:#fff;padding:5px;border-radius:10px;
+  width:78px;height:78px;cursor:zoom-in;box-shadow:0 4px 12px rgba(0,0,0,.45);transition:.15s;
+}
+.mini-qr:hover{transform:scale(1.08)}
+.mini-qr img,.mini-qr canvas{width:68px!important;height:68px!important;display:block}
+.print-btn{
+  display:inline-block;margin-top:14px;margin-left:10px;font-family:'Jua';font-size:16px;color:var(--text);
+  background:transparent;border:2px solid var(--line);border-radius:999px;padding:9px 18px;cursor:pointer;
+}
+.print-btn:hover{border-color:var(--yellow);color:var(--yellow)}
+/* 인쇄용 QR 모음 */
+#printSheet{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff!important}
+  body::after{display:none}
+  .wrap,.modal{display:none!important}
+  #printSheet{display:block;color:#000;font-family:'Jua',sans-serif}
+  #printSheet h2{text-align:center;font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:28px;margin-bottom:10mm}
+  .p-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}
+  .p-item{border:1.5px solid #999;border-radius:4mm;padding:4mm;text-align:center;break-inside:avoid}
+  .p-item .t{font-size:16px;margin-bottom:3mm}
+  .p-item .q{display:flex;justify-content:center}
+  .p-item .q img,.p-item .q canvas{width:42mm!important;height:42mm!important}
+  .p-item .u{font-size:9px;color:#555;margin-top:2mm;word-break:break-all}
+}
 .card.soon .thumb{filter:grayscale(.85) brightness(.6);cursor:default}
 .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
 .title{font-family:'Black Han Sans',sans-serif;font-size:25px;font-weight:400;letter-spacing:.5px}
@@ -124,7 +152,8 @@ footer .press{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--
     <div class="insert">▶ INSERT COIN ◀</div>
     <h1>대룡<span>오락실</span></h1>
     <p class="sub">대룡중학교 과학 게임 모음 · 골라서 바로 플레이!</p>
-    <div class="score">GAMES <b id="cntLive">0</b> &nbsp; COMING <b id="cntSoon">0</b></div>
+    <div class="score">GAMES <b id="cntLive">0</b> &nbsp; LABS <b id="cntSoon">0</b></div>
+    <button class="print-btn" onclick="printQR()">🖨️ QR 모아서 인쇄</button>
   </header>
 
   <nav class="filters" id="filters"></nav>
@@ -135,6 +164,8 @@ footer .press{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--
     <span class="press">© DAERYONG ARCADE</span>
   </footer>
 </div>
+
+<div id="printSheet"></div>
 
 <div class="modal" id="modal" onclick="if(event.target===this)closeQR()">
   <div class="modal-box">
@@ -299,7 +330,7 @@ function renderGrid(){
     card.style.setProperty('--c', g.color);
     card.innerHTML = `
       ${!live ? '<div class="badge soon">SOON</div>' : isNew(g) ? '<div class="badge new">NEW!</div>' : ''}
-      <div class="thumb">${g.icon}</div>
+      <div class="thumb">${g.icon}${live ? '<div class="mini-qr" title="QR 크게 보기"></div>' : ''}</div>
       <div class="body">
         <div class="title">${g.title}</div>
         <div class="desc">${g.desc}</div>
@@ -312,11 +343,34 @@ function renderGrid(){
     if (live) {
       card.querySelector('.thumb').onclick = () => location.href = g.url;
       card.querySelector('.qr-btn').onclick = () => openQR(g);
+      const mq = card.querySelector('.mini-qr');
+      mq.onclick = e => { e.stopPropagation(); openQR(g); };
+      makeQR(mq, g.url, 136);
     }
     grid.appendChild(card);
   });
-  document.getElementById('cntLive').textContent = GAMES.filter(g => g.url).length;
-  document.getElementById('cntSoon').textContent = GAMES.filter(g => !g.url).length;
+  document.getElementById('cntLive').textContent = GAMES.filter(g => g.url && g.cat !== '실험실').length;
+  document.getElementById('cntSoon').textContent = GAMES.filter(g => g.url && g.cat === '실험실').length;
+}
+
+function makeQR(el, url, size){
+  if (window.QRCode) new QRCode(el, { text: url, width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+}
+
+// 모든 게임 QR을 A4 한 장(3열)으로 모아 인쇄
+function printQR(){
+  const sheet = document.getElementById('printSheet');
+  const list = GAMES.filter(g => g.url && (current === '전체' || g.cat === current));
+  sheet.innerHTML = `<h2>🎮 대룡오락실 QR 모음${current === '전체' ? '' : ' · ' + current}</h2><div class="p-grid"></div>`;
+  const pg = sheet.querySelector('.p-grid');
+  list.forEach(g => {
+    const it = document.createElement('div');
+    it.className = 'p-item';
+    it.innerHTML = `<div class="t">${g.icon} ${g.title}</div><div class="q"></div><div class="u">${g.url}</div>`;
+    pg.appendChild(it);
+    makeQR(it.querySelector('.q'), g.url, 300);
+  });
+  setTimeout(() => window.print(), 400);
 }
 
 function openQR(g){
