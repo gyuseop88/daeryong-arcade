@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>대룡오락실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Press+Start+2P&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+/* ============================================================
+   🎮 새 게임 추가는 아래 <script> 안의 GAMES 목록에 한 줄만 추가하세요.
+   ============================================================ */
+:root{
+  --bg:#0b0820; --panel:#16123a; --line:#2c2566;
+  --pink:#ff3ea5; --cyan:#22e4ff; --yellow:#ffe14d; --green:#5dff8f;
+  --text:#f2efff; --muted:#a39ccf;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:'Jua',sans-serif; min-height:100vh;
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(255,62,165,.18), transparent 40%),
+    radial-gradient(circle at 85% 0%, rgba(34,228,255,.15), transparent 40%),
+    linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size:auto,auto,32px 32px,32px 32px;
+}
+/* 스캔라인 */
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(to bottom, rgba(0,0,0,.12) 0 2px, transparent 2px 4px);
+}
+.wrap{max-width:1180px;margin:0 auto;padding:36px 20px 60px}
+
+/* 헤더 */
+header{text-align:center;margin-bottom:28px}
+.insert{
+  font-family:'Press Start 2P',monospace;font-size:12px;color:var(--yellow);
+  letter-spacing:2px;animation:blink 1.1s steps(2) infinite;
+}
+@keyframes blink{50%{opacity:0}}
+h1{
+  font-family:'Black Han Sans',sans-serif;font-weight:400;
+  font-size:clamp(52px,10vw,104px);line-height:1.05;margin:14px 0 6px;
+  color:#fff;
+  text-shadow:0 0 6px var(--pink),0 0 18px var(--pink),0 0 42px var(--pink),4px 4px 0 #6b0b45;
+}
+h1 span{color:var(--cyan);text-shadow:0 0 6px var(--cyan),0 0 18px var(--cyan),0 0 42px var(--cyan),4px 4px 0 #0b4d5c}
+.sub{color:var(--muted);font-size:18px}
+.score{
+  display:inline-flex;gap:22px;margin-top:16px;padding:10px 20px;
+  border:2px solid var(--line);border-radius:12px;background:rgba(22,18,58,.7);
+  font-family:'Press Start 2P',monospace;font-size:11px;color:var(--green);
+}
+.score b{color:var(--yellow);font-weight:400}
+
+/* 필터 */
+.filters{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:26px 0 30px}
+.filters button{
+  font-family:'Jua',sans-serif;font-size:18px;color:var(--text);
+  background:var(--panel);border:2px solid var(--line);border-radius:999px;
+  padding:10px 20px;cursor:pointer;transition:.15s;
+}
+.filters button:hover{border-color:var(--cyan)}
+.filters button.on{background:var(--cyan);color:#06122a;border-color:var(--cyan);box-shadow:0 0 16px rgba(34,228,255,.6)}
+
+/* 카드 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px}
+.card{
+  position:relative;background:var(--panel);border:2px solid var(--line);border-radius:20px;
+  overflow:hidden;display:flex;flex-direction:column;transition:.18s;
+}
+.card.live:hover{transform:translateY(-6px);border-color:var(--c);box-shadow:0 10px 30px -6px var(--c)}
+.thumb{
+  height:150px;display:flex;align-items:center;justify-content:center;font-size:76px;
+  background:linear-gradient(135deg,var(--c),#16123a 85%);cursor:pointer;
+  text-shadow:0 6px 18px rgba(0,0,0,.4);
+}
+.card.soon .thumb{filter:grayscale(.85) brightness(.6);cursor:default}
+.body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.title{font-family:'Black Han Sans',sans-serif;font-size:25px;font-weight:400;letter-spacing:.5px}
+.desc{color:var(--muted);font-size:15.5px;line-height:1.45;flex:1}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.07);color:#d6d1ff}
+.actions{display:flex;gap:8px;margin-top:6px}
+.play{
+  flex:1;text-align:center;text-decoration:none;font-family:'Black Han Sans',sans-serif;
+  font-size:20px;padding:11px 0;border-radius:12px;color:#06122a;background:var(--c);
+  box-shadow:0 4px 0 rgba(0,0,0,.35);transition:.1s;
+}
+.play:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.qr-btn{
+  width:52px;border:2px solid var(--line);background:transparent;color:var(--text);
+  border-radius:12px;font-size:13px;font-family:'Jua';cursor:pointer;
+}
+.qr-btn:hover{border-color:var(--c)}
+.card.soon .play{background:#3a3566;color:#8f88c4;pointer-events:none;box-shadow:none}
+.badge{
+  position:absolute;top:12px;right:12px;font-family:'Press Start 2P',monospace;font-size:10px;
+  padding:6px 8px;border-radius:6px;background:var(--yellow);color:#2a1d00;
+}
+.badge.soon{background:#3a3566;color:#cfc9ff}
+.badge.new{animation:blink 1.1s steps(2) infinite}
+
+footer{text-align:center;color:var(--muted);margin-top:44px;font-size:14px}
+footer .press{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--pink);display:block;margin-top:8px}
+
+/* QR 모달 */
+.modal{position:fixed;inset:0;background:rgba(5,3,20,.88);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
+.modal.show{display:flex}
+.modal-box{background:#fff;color:#111;border-radius:24px;padding:28px 30px;text-align:center;max-width:92vw}
+.modal-box h2{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:34px;margin-bottom:14px}
+#qr{display:flex;justify-content:center}
+#qr img,#qr canvas{width:min(62vh,78vw)!important;height:auto!important}
+.modal-box .url{margin-top:12px;font-size:17px;color:#555;word-break:break-all}
+.modal-box button{margin-top:16px;font-family:'Jua';font-size:18px;padding:10px 26px;border-radius:999px;border:0;background:#111;color:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="insert">▶ INSERT COIN ◀</div>
+    <h1>대룡<span>오락실</span></h1>
+    <p class="sub">대룡중학교 과학 게임 모음 · 골라서 바로 플레이!</p>
+    <div class="score">GAMES <b id="cntLive">0</b> &nbsp; COMING <b id="cntSoon">0</b></div>
+  </header>
+
+  <nav class="filters" id="filters"></nav>
+  <main class="grid" id="grid"></main>
+
+  <footer>
+    대룡중학교 과학실 제작 · 학생 여러분 즐겁게 배워요!
+    <span class="press">© DAERYONG ARCADE</span>
+  </footer>
+</div>
+
+<div class="modal" id="modal" onclick="if(event.target===this)closeQR()">
+  <div class="modal-box">
+    <h2 id="qrTitle"></h2>
+    <div id="qr"></div>
+    <div class="url" id="qrUrl"></div>
+    <button onclick="closeQR()">닫기</button>
+  </div>
+</div>
+
+<script>
+/* =================================================================
+   🎮 게임 목록 — 새 게임을 만들면 여기에 한 덩어리만 복사해서 추가!
+   -----------------------------------------------------------------
+   title : 게임 이름
+   icon  : 이모지 하나
+   desc  : 한두 줄 소개
+   url   : 배포 주소 (비워두면 "준비 중" 카드로 표시)
+   cat   : 분류 — "대전" / "모험" / "퀴즈" 중 하나 (새 이름을 쓰면 버튼이 자동 생성)
+   tags  : 단원·인원 등 자유 태그
+   color : 카드 대표색
+   added : 추가한 날짜 (30일 동안 NEW 표시)
+   ================================================================= */
+const GAMES = [
+  {
+    title:"대룡 워터로얄", icon:"💦",
+    desc:"물풍선총 배틀로얄! 과학문제를 맞혀 아이템을 파밍하고 최후의 1인이 되자.",
+    url:"https://gyuseop88.github.io/water-royale/",
+    cat:"대전", tags:["반 전체 실시간","호흡과 배설","전기와 자기","별"],
+    color:"#22b8ff", added:"2026-11-16"
+  },
+  {
+    title:"사이언스 레이싱", icon:"🏎️",
+    desc:"갈림길마다 과학문제! 아이템으로 역전하는 3D 카트 레이싱.",
+    url:"https://gyuseop88.github.io/science-racing/",
+    cat:"대전", tags:["반 전체 실시간","단원별 맵 3종"],
+    color:"#ff7a2e", added:"2026-11-09"
+  },
+  {
+    title:"연쇄반응 대전", icon:"🧪",
+    desc:"블록을 쌓아 연쇄반응을 터뜨려라! 조별 예선 후 토너먼트.",
+    url:"https://gyuseop88.github.io/element-battle/",
+    cat:"대전", tags:["반 전체 실시간","토너먼트"],
+    color:"#5dff8f", added:"2026-09-30"
+  },
+  {
+    title:"교실 마피아", icon:"🕵️",
+    desc:"시민일까, 마피아일까? 반 친구들과 함께하는 추리 게임.",
+    url:"https://gyuseop88.github.io/classroom-mafia/",
+    cat:"대전", tags:["반 전체","추리"],
+    color:"#ff3ea5", added:"2026-07-17"
+  },
+  {
+    title:"사이언스 몬스터즈", icon:"👾",
+    desc:"과학문제로 배틀하고 몬스터를 포획하는 RPG. 문제 384개 수록!",
+    url:"https://gyuseop88.github.io/science-monsters/",
+    cat:"모험", tags:["혼자","중2 전 단원"],
+    color:"#b06bff", added:"2026-07-17"
+  },
+  {
+    title:"사이언스 몬스터즈 시즌2", icon:"🗺️",
+    desc:"4개 지역 오픈월드에서 펼쳐지는 새로운 과학 어드벤처.",
+    url:"https://gyuseop88.github.io/science-monsters-s2/",
+    cat:"모험", tags:["혼자","오픈월드"],
+    color:"#8a7bff", added:"2026-07-17"
+  },
+  {
+    title:"저주받은 저택", icon:"🏚️",
+    desc:"방마다 숨겨진 과학 단서를 풀어야 탈출할 수 있는 공포 방탈출.",
+    url:"https://gyuseop88.github.io/cursed-mansion/",
+    cat:"모험", tags:["방탈출","단서 추리"],
+    color:"#c0392b", added:"2026-07-17"
+  },
+  {
+    title:"회로 수리대", icon:"🔧",
+    desc:"팀원과 힘을 합쳐 회로를 고치고 지하 연구소를 탈출하라!",
+    url:"https://gyuseop88.github.io/electricroom/",
+    cat:"모험", tags:["팀 협동","전기와 자기"],
+    color:"#3ef0c8", added:"2026-12-01"
+  },
+  {
+    title:"사이언스 우당탕 런", icon:"🏃",
+    desc:"장애물과 과학퀴즈를 뚫고 결승선에 먼저 도착하라!",
+    url:"https://gyuseop88.github.io/wudangrun/",
+    cat:"대전", tags:["반 전체 실시간","형성평가"],
+    color:"#ff5fd2", added:"2026-11-13"
+  },
+  {
+    title:"과학 알 도둑", icon:"🥚",
+    desc:"과학문제를 맞히고 친구의 알을 훔쳐라! 내 알은 지켜라!",
+    url:"https://gyuseop88.github.io/eggrooms/",
+    cat:"대전", tags:["반 전체","알 훔치기"],
+    color:"#ffb347", added:"2026-12-01"
+  },
+  {
+    title:"별과 우주 게임방", icon:"🌟",
+    desc:"별까지의 거리 맞히기, 밤하늘 관측 챌린지! 반 전체가 함께 겨뤄요.",
+    url:"https://gyuseop88.github.io/star-games/",
+    cat:"대전", tags:["반 전체","별과 우주"],
+    color:"#ffe14d", added:"2026-11-11"
+  },
+  {
+    title:"원소기호 마스터", icon:"⚛️",
+    desc:"원소기호, 얼마나 빨리 외웠나? 퀴즈로 실력을 확인해 보자.",
+    url:"https://gyuseop88.github.io/element-game/",
+    cat:"퀴즈", tags:["원소기호","물질의 구성"],
+    color:"#4dd0ff", added:"2026-09-30"
+  },
+  /* ----- 🔬 가상실험실 ----- */
+  {
+    title:"별과 우주 가상실험실", icon:"🔭",
+    desc:"연주 시차, 별의 색과 온도, 겉보기·절대 등급을 직접 실험해 보자.",
+    url:"https://gyuseop88.github.io/space/",
+    cat:"실험실", tags:["별과 우주","가상실험"],
+    color:"#6c8cff", added:"2026-11-11"
+  },
+  {
+    title:"파동 가상 실험실", icon:"🌊",
+    desc:"진폭과 진동수를 바꿔 보며 파동의 전달과 소리의 특성을 관찰해요.",
+    url:"https://gyuseop88.github.io/wave-lap/",
+    cat:"실험실", tags:["빛과 파동","소리"],
+    color:"#2ec5ff", added:""
+  },
+  {
+    title:"빛의 합성 가상 실험실", icon:"🌈",
+    desc:"빨강·초록·파랑 빛을 섞어 화소와 색의 합성을 확인해요.",
+    url:"https://gyuseop88.github.io/light-lap/",
+    cat:"실험실", tags:["빛과 파동","RGB"],
+    color:"#ff6b9d", added:""
+  },
+];
+
+/* ===================== 아래는 수정하지 않아도 됩니다 ===================== */
+const grid = document.getElementById('grid');
+const filtersEl = document.getElementById('filters');
+let current = '전체';
+
+const isNew = g => g.url && g.added && (Date.now() - new Date(g.added)) / 864e5 <= 30;
+
+function renderFilters(){
+  const cats = ['전체', ...new Set(GAMES.map(g => g.cat))];
+  filtersEl.innerHTML = '';
+  cats.forEach(c => {
+    const b = document.createElement('button');
+    b.textContent = c === '전체' ? '🎮 전체' : c === '대전' ? '⚔️ 대전' : c === '모험' ? '🗺️ 모험' : c === '퀴즈' ? '❓ 퀴즈' : c === '실험실' ? '🔬 실험실' : c;
+    if (c === current) b.className = 'on';
+    b.onclick = () => { current = c; renderFilters(); renderGrid(); };
+    filtersEl.appendChild(b);
+  });
+}
+
+function renderGrid(){
+  // 플레이 가능한 게임 먼저, 그다음 최신순
+  const list = GAMES
+    .filter(g => current === '전체' || g.cat === current)
+    .sort((a,b) => (!!b.url - !!a.url) || (b.added || '').localeCompare(a.added || ''));
+  grid.innerHTML = '';
+  list.forEach(g => {
+    const live = !!g.url;
+    const card = document.createElement('article');
+    card.className = 'card ' + (live ? 'live' : 'soon');
+    card.style.setProperty('--c', g.color);
+    card.innerHTML = `
+      ${!live ? '<div class="badge soon">SOON</div>' : isNew(g) ? '<div class="badge new">NEW!</div>' : ''}
+      <div class="thumb">${g.icon}</div>
+      <div class="body">
+        <div class="title">${g.title}</div>
+        <div class="desc">${g.desc}</div>
+        <div class="tags">${g.tags.map(t => `<span class="tag">#${t}</span>`).join('')}</div>
+        <div class="actions">
+          <a class="play" href="${live ? g.url : '#'}">${live ? '▶ PLAY' : '준비 중'}</a>
+          ${live ? '<button class="qr-btn" title="QR 크게 보기">QR</button>' : ''}
+        </div>
+      </div>`;
+    if (live) {
+      card.querySelector('.thumb').onclick = () => location.href = g.url;
+      card.querySelector('.qr-btn').onclick = () => openQR(g);
+    }
+    grid.appendChild(card);
+  });
+  document.getElementById('cntLive').textContent = GAMES.filter(g => g.url).length;
+  document.getElementById('cntSoon').textContent = GAMES.filter(g => !g.url).length;
+}
+
+function openQR(g){
+  const box = document.getElementById('qr');
+  box.innerHTML = '';
+  document.getElementById('qrTitle').textContent = g.icon + ' ' + g.title;
+  document.getElementById('qrUrl').textContent = g.url;
+  if (window.QRCode) new QRCode(box, { text: g.url, width: 512, height: 512, correctLevel: QRCode.CorrectLevel.M });
+  else box.textContent = 'QR을 불러오지 못했어요. 주소를 입력해 주세요.';
+  document.getElementById('modal').classList.add('show');
+}
+function closeQR(){ document.getElementById('modal').classList.remove('show'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeQR(); });
+
+renderFilters();
+renderGrid();
+</script>
+</body>
+</html>
